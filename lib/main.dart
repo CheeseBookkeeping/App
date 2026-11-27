@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'config/app_theme.dart';
 import 'db/database_helper.dart';
+import 'state/bill_change_notifier.dart';
 import 'pages/home_page.dart';
 import 'pages/stats_page.dart';
 import 'pages/mine_page.dart';
@@ -45,9 +46,6 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
 
-  // 用于通知首页刷新的计数器：每次记一笔保存成功后 +1
-  final ValueNotifier<int> _refreshNotifier = ValueNotifier<int>(0);
-
   static const _titles = ['起司记账', '统计分析', '我的'];
 
   void _onTabTapped(int index) {
@@ -60,14 +58,9 @@ class _MainShellState extends State<MainShell> {
       MaterialPageRoute(builder: (_) => const AddBillPage()),
     );
     if (result == true && mounted) {
-      _refreshNotifier.value++;
+      // 广播给明细 / 统计 / 我的三个页面，各自重新拉取数据
+      BillChangeNotifier.instance.notifyChanged();
     }
-  }
-
-  @override
-  void dispose() {
-    _refreshNotifier.dispose();
-    super.dispose();
   }
 
   @override
@@ -112,7 +105,7 @@ class _MainShellState extends State<MainShell> {
       body: IndexedStack(
         index: _currentIndex,
         children: [
-          HomePage(refreshNotifier: _refreshNotifier),
+          const HomePage(),
           const StatsPage(),
           const MinePage(),
         ],

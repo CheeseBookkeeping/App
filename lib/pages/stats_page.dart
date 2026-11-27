@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
 import '../db/database_helper.dart';
+import '../state/bill_change_notifier.dart';
 import '../utils/formatter.dart';
 
 /// 统计页 —— 当月分类支出排行 + 收入/支出占比
@@ -34,6 +35,13 @@ class _StatsPageState extends State<StatsPage> {
   void initState() {
     super.initState();
     _loadStats();
+    BillChangeNotifier.instance.addListener(_loadStats);
+  }
+
+  @override
+  void dispose() {
+    BillChangeNotifier.instance.removeListener(_loadStats);
+    super.dispose();
   }
 
   Future<void> _loadStats() async {

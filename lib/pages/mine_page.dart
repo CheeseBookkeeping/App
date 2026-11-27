@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
 import '../db/database_helper.dart';
+import '../state/bill_change_notifier.dart';
 import '../utils/formatter.dart';
 
 /// 「我的」页面 —— 数据概览、导出提示、预留云端同步入口
@@ -34,6 +35,13 @@ class _MinePageState extends State<MinePage> {
   void initState() {
     super.initState();
     _loadInfo();
+    BillChangeNotifier.instance.addListener(_loadInfo);
+  }
+
+  @override
+  void dispose() {
+    BillChangeNotifier.instance.removeListener(_loadInfo);
+    super.dispose();
   }
 
   Future<void> _loadInfo() async {
