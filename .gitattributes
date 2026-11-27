@@ -1,0 +1,4 @@
+# 统一行尾：仓库内文本文件一律 LF，Windows 脚本保留 CRLF 以便 PowerShell 5.1 直接运行
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
