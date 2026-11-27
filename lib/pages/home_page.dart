@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
 import '../db/database_helper.dart';
 import '../models/bill.dart';
+import '../state/bill_change_notifier.dart';
 import '../utils/formatter.dart';
 import '../widgets/bill_widgets.dart';
+import 'add_bill_page.dart';
 
 /// 首页「明细」—— 收支总览 + 当月统计 + 按日分组账单列表
 ///
 /// 注意：FAB 和底部栏由父级 MainShell 统一管理，本页不再自行持有。
 
 class HomePage extends StatefulWidget {
-  final ValueNotifier<int>? refreshNotifier;
-
-  const HomePage({super.key, this.refreshNotifier});
+  const HomePage({super.key});
 
   @override
   State<HomePage> createState() => HomePageState();
@@ -36,21 +36,12 @@ class HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _loadData();
-    widget.refreshNotifier?.addListener(_loadData);
-  }
-
-  @override
-  void didUpdateWidget(HomePage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.refreshNotifier != oldWidget.refreshNotifier) {
-      oldWidget.refreshNotifier?.removeListener(_loadData);
-      widget.refreshNotifier?.addListener(_loadData);
-    }
+    BillChangeNotifier.instance.addListener(_loadData);
   }
 
   @override
   void dispose() {
-    widget.refreshNotifier?.removeListener(_loadData);
+    BillChangeNotifier.instance.removeListener(_loadData);
     super.dispose();
   }
 
@@ -78,6 +69,17 @@ class HomePageState extends State<HomePage> {
           _loading = false;
         });
       }
+    }
+  }
+
+  /// 点击账单 → 进入编辑页；保存成功返回 true 时通知三个页面刷新
+  Future<void> _openEditor(Bill bill) async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => AddBillPage(editBill: bill)),
+    );
+    if (saved == true && mounted) {
+      BillChangeNotifier.instance.notifyChanged();
     }
   }
 
@@ -109,9 +111,46 @@ class HomePageState extends State<HomePage> {
       ),
     );
 
-    if (ok == true) {
+    if (ok != true) return;
+
+    try {
       await _db.deleteBill(bill.id);
-      _loadData();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('删除失败：$e')));
+      }
+      return;
+    }
+
+    BillChangeNotifier.instance.notifyChanged();
+    if (!mounted) return;
+
+    // 删除后给 5 秒撤销窗口；连续删除时只保留最近一次，避免撤销条排队
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 5),
+          content:
+              Text('已删除 ${bill.category} ${Formatter.amount(bill.amount)}'),
+          action: SnackBarAction(
+            label: '撤销',
+            onPressed: () => _undoDelete(bill),
+          ),
+        ),
+      );
+  }
+
+  /// 撤销删除 —— id 与 date 原样插回，账单回到原来的日期分组
+  Future<void> _undoDelete(Bill bill) async {
+    try {
+      await _db.insertBill(bill);
+      BillChangeNotifier.instance.notifyChanged();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('撤销失败：$e')));
     }
   }
 
@@ -171,7 +210,11 @@ class HomePageState extends State<HomePage> {
                 monthLabel: monthLabel);
           }
           final group = groups[index - 1];
-          return _DaySection(group: group, onDelete: _confirmDelete);
+          return _DaySection(
+            group: group,
+            onTap: _openEditor,
+            onDelete: _confirmDelete,
+          );
         },
       ),
     );
@@ -181,9 +224,14 @@ class HomePageState extends State<HomePage> {
 /// 按天分组
 class _DaySection extends StatelessWidget {
   final _DayGroup group;
+  final Future<void> Function(Bill) onTap;
   final Future<void> Function(Bill) onDelete;
 
-  const _DaySection({required this.group, required this.onDelete});
+  const _DaySection({
+    required this.group,
+    required this.onTap,
+    required this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -226,7 +274,11 @@ class _DaySection extends StatelessWidget {
           ),
         ),
         ...group.bills.map(
-          (bill) => BillCard(bill: bill, onLongPress: () => onDelete(bill)),
+          (bill) => BillCard(
+            bill: bill,
+            onTap: () => onTap(bill),
+            onLongPress: () => onDelete(bill),
+          ),
         ),
       ],
     );
