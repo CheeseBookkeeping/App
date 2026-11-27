@@ -45,10 +45,12 @@
 ├── test/
 │   └── widget_test.dart
 ├── docs/
-│   ├── PRD.md                 # 产品需求（唯一事实源）
-│   ├── PROGRESS.md            # 功能进度与待办
-│   ├── img/                   # 图标设计稿、报错截图
-│   └── archive/               # 早期需求原文
+│   ├── README.md                  # 文档地图（先读这个）
+│   ├── 起司记账 · 需求基线.md          # 需求与红线（唯一事实源）
+│   ├── 起司记账 · 开发任务点清单.md     # 任务点与进度（唯一事实源）
+│   ├── 起司记账 · 新对话交接提示词（通用版）.md
+│   ├── img/                       # 图标设计稿、报错截图
+│   └── archive/                   # 早期需求原文
 ├── android/                   # Android 平台工程
 └── ios/                       # iOS 平台工程
 ```
@@ -101,7 +103,7 @@ flutter build apk --release --split-per-abi
 - [ ] 校园 / 社会模式主题切换
 - [ ] 云端同步 (PostgreSQL)
 
-详细进度与待办见 [docs/PROGRESS.md](docs/PROGRESS.md)。
+详细进度与待办见 [docs/README.md](docs/README.md)（文档地图）。
 
 ## 📄 开源协议
 
