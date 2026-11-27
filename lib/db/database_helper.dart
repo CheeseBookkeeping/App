@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../models/bill.dart';
@@ -21,8 +22,18 @@ class DatabaseHelper {
   static const int _dbVersion = 1;
   static const String _tableBills = 'bills';
 
+  /// 仅用于测试：覆盖平台判定。
+  ///
+  /// `flutter test` 跑在宿主平台（Windows），真实的 [Platform] 判定恒为 false，
+  /// 应用会渲染兜底页，导致测不到主框架。测试中设为 true 即可验证正常分支。
+  /// 生产环境保持 null，判定完全由真实平台决定。
+  @visibleForTesting
+  static bool? debugSupportedOverride;
+
   /// 当前平台是否可用 SQLite
   static bool get isSupported {
+    final override = debugSupportedOverride;
+    if (override != null) return override;
     return Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
   }
 
