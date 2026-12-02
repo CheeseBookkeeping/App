@@ -95,7 +95,7 @@ class BillCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '$sign${Formatter.amount(bill.amount)}',
+                    '$sign${Formatter.amount(bill.amountCents)}',
                     style: TextStyle(
                       color: color,
                       fontWeight: FontWeight.bold,
@@ -126,8 +126,8 @@ class BillCard extends StatelessWidget {
 
 /// 收支统计卡片 —— 顶部三栏概要
 class StatsCard extends StatelessWidget {
-  final double income;
-  final double expense;
+  final int income;
+  final int expense;
   final String monthLabel;
 
   const StatsCard({

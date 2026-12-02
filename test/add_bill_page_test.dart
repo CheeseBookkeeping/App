@@ -12,7 +12,7 @@ void main() {
     final bill = Bill(
       id: 'edit-1',
       type: 'expense',
-      amount: 12.34,
+      amountCents: 1234,
       category: '餐饮',
       note: '午饭',
       date: DateTime(2026, 11, 26, 18, 30),
@@ -33,6 +33,17 @@ void main() {
 
     // 分类网格里出现预选分类（emoji 与名称之间的空格数不做硬编码）
     expect(find.textContaining('餐饮'), findsOneWidget);
+  });
+
+  testWidgets('超过两位小数时给出提示且不保存', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AddBillPage()));
+    await tester.enterText(find.byType(TextField).first, '1.234');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('请输入有效金额（大于 0，最多两位小数）'), findsOneWidget);
+    expect(find.text('记一笔'), findsOneWidget);
+    expect(find.textContaining('保存失败'), findsNothing);
   });
 
   testWidgets('新增模式标题为记一笔且金额为空', (tester) async {

@@ -20,8 +20,8 @@ class StatsPage extends StatefulWidget {
 class _StatsPageState extends State<StatsPage> {
   final DatabaseHelper _db = DatabaseHelper();
 
-  double _income = 0;
-  double _expense = 0;
+  int _income = 0;
+  int _expense = 0;
   List<Map<String, dynamic>> _categoryStats = [];
   bool _loading = true;
   String? _error;
@@ -95,8 +95,8 @@ class _StatsPageState extends State<StatsPage> {
     }
 
     final maxAmount = _categoryStats.isNotEmpty
-        ? (_categoryStats.first['total'] as num).toDouble()
-        : 1.0;
+        ? _categoryStats.first['total_cents'] as int
+        : 1;
 
     return RefreshIndicator(
       onRefresh: _loadStats,
@@ -121,7 +121,7 @@ class _StatsPageState extends State<StatsPage> {
             const SizedBox(height: 12),
             ..._categoryStats.map((row) {
               final category = row['category'] as String;
-              final total = (row['total'] as num).toDouble();
+              final total = row['total_cents'] as int;
               final count = row['count'] as int;
               final ratio = maxAmount > 0 ? total / maxAmount : 0.0;
 
@@ -165,8 +165,8 @@ class _StatsPageState extends State<StatsPage> {
 }
 
 class _SummaryRow extends StatelessWidget {
-  final double income;
-  final double expense;
+  final int income;
+  final int expense;
   const _SummaryRow({required this.income, required this.expense});
 
   @override

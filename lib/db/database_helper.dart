@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../models/bill.dart';
+import 'migrations.dart';
 
 /// SQLite 数据库管理 —— 单例模式
 ///
@@ -19,7 +20,7 @@ class DatabaseHelper {
   static Database? _database;
 
   static const String _dbName = 'cheese_book.db';
-  static const int _dbVersion = 1;
+  static const int _dbVersion = 2;
   static const String _tableBills = 'bills';
 
   /// 仅用于测试：覆盖平台判定。
@@ -69,7 +70,8 @@ class DatabaseHelper {
         amount   REAL NOT NULL,
         category TEXT NOT NULL,
         note     TEXT DEFAULT '',
-        date     TEXT NOT NULL
+        date     TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0
       )
     ''');
 
@@ -82,14 +84,25 @@ class DatabaseHelper {
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // 预留版本升级迁移逻辑
+    // sqflite runs onUpgrade inside a transaction.
+    for (final migration in migrations) {
+      if (oldVersion < migration.version && migration.version <= newVersion) {
+        await migration.up(db);
+      }
+    }
   }
+
+  // v2 retains the required v1 column. Only amount_cents is read.
+  Map<String, dynamic> _billRow(Bill bill) => {
+    ...bill.toMap(),
+    'amount': bill.amount,
+  };
 
   // ── CRUD ──
 
   Future<void> insertBill(Bill bill) async {
     final db = await database;
-    await db.insert(_tableBills, bill.toMap(),
+    await db.insert(_tableBills, _billRow(bill),
         conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
@@ -97,7 +110,7 @@ class DatabaseHelper {
     final db = await database;
     await db.update(
       _tableBills,
-      bill.toMap(),
+      _billRow(bill),
       where: 'id = ?',
       whereArgs: [bill.id],
     );
@@ -144,19 +157,20 @@ class DatabaseHelper {
 
   // ── 统计 ──
 
-  Future<Map<String, double>> getMonthSummary(String month) async {
+  /// Amounts are in cents.
+  Future<Map<String, int>> getMonthSummary(String month) async {
     final db = await database;
     final result = await db.rawQuery('''
-      SELECT type, SUM(amount) as total
+      SELECT type, SUM(amount_cents) as total_cents
       FROM $_tableBills
       WHERE date LIKE ?
       GROUP BY type
     ''', ['$month%']);
 
-    double income = 0;
-    double expense = 0;
+    int income = 0;
+    int expense = 0;
     for (final row in result) {
-      final total = (row['total'] as num?)?.toDouble() ?? 0;
+      final total = row['total_cents'] as int;
       if (row['type'] == 'income') {
         income = total;
       } else {
@@ -169,11 +183,11 @@ class DatabaseHelper {
   Future<List<Map<String, dynamic>>> getCategoryStats(String month) async {
     final db = await database;
     return db.rawQuery('''
-      SELECT category, SUM(amount) as total, COUNT(*) as count
+      SELECT category, SUM(amount_cents) as total_cents, COUNT(*) as count
       FROM $_tableBills
       WHERE type = 'expense' AND date LIKE ?
       GROUP BY category
-      ORDER BY total DESC
+      ORDER BY total_cents DESC
     ''', ['$month%']);
   }
 

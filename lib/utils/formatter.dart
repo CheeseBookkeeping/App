@@ -10,11 +10,36 @@ class Formatter {
 
   /// 金额格式化 → ¥1,234.56
   /// 保持 2 位小数，让数字对齐更好看
-  static String amount(double value) {
-    final absValue = value.abs();
-    final sign = value < 0 ? '-' : '';
-    final formatted = NumberFormat('#,##0.00').format(absValue);
-    return '$sign¥$formatted';
+  static String amount(int cents) {
+    final text = amountInput(cents);
+    final parts = text.split('.');
+    final sign = cents < 0 ? '-' : '';
+    final whole = cents < 0 ? parts.first.substring(1) : parts.first;
+    final grouped = whole.replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',',
+    );
+    return '$sign¥$grouped.${parts.last}';
+  }
+
+  /// Amount in yuan, without currency symbol or grouping, for editing.
+  static String amountInput(int cents) {
+    final text = cents.toString();
+    final sign = cents < 0 ? '-' : '';
+    final digits = (cents < 0 ? text.substring(1) : text).padLeft(3, '0');
+    final split = digits.length - 2;
+    return '$sign${digits.substring(0, split)}.${digits.substring(split)}';
+  }
+
+  static final _decimalAmount = RegExp(r'^(\d*)(?:\.(\d{0,2}))?$');
+
+  /// Parse a positive decimal amount directly into cents, with no rounding.
+  static int? parseAmountCents(String input) {
+    final match = _decimalAmount.firstMatch(input.trim());
+    if (match == null) return null;
+    final whole = match[1]!;
+    final fraction = (match[2] ?? '').padRight(2, '0');
+    final cents = int.tryParse('$whole$fraction', radix: 10);
+    return cents != null && cents > 0 ? cents : null;
   }
 
   /// 简短日期 → 04/15

@@ -21,8 +21,8 @@ class HomePage extends StatefulWidget {
 class HomePageState extends State<HomePage> {
   final DatabaseHelper _db = DatabaseHelper();
 
-  double _monthIncome = 0;
-  double _monthExpense = 0;
+  int _monthIncome = 0;
+  int _monthExpense = 0;
   List<Bill> _bills = [];
   bool _loading = true;
   String? _error;
@@ -100,7 +100,7 @@ class HomePageState extends State<HomePage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('删除账单'),
-        content: Text('确定要删除这笔 ${bill.category} 的账单吗？\n${Formatter.amount(bill.amount)}'),
+        content: Text('确定要删除这笔 ${bill.category} 的账单吗？\n${Formatter.amount(bill.amountCents)}'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
@@ -133,7 +133,7 @@ class HomePageState extends State<HomePage> {
         SnackBar(
           duration: const Duration(seconds: 5),
           content:
-              Text('已删除 ${bill.category} ${Formatter.amount(bill.amount)}'),
+              Text('已删除 ${bill.category} ${Formatter.amount(bill.amountCents)}'),
           action: SnackBarAction(
             label: '撤销',
             onPressed: () => _undoDelete(bill),
@@ -237,10 +237,10 @@ class _DaySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final totalExpense = group.bills
         .where((b) => b.type == 'expense')
-        .fold<double>(0, (sum, b) => sum + b.amount);
+        .fold<int>(0, (sum, b) => sum + b.amountCents);
     final totalIncome = group.bills
         .where((b) => b.type == 'income')
-        .fold<double>(0, (sum, b) => sum + b.amount);
+        .fold<int>(0, (sum, b) => sum + b.amountCents);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

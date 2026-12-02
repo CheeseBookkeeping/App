@@ -7,7 +7,8 @@
 class Bill {
   final String id;
   final String type; // 'income' | 'expense'
-  final double amount;
+  final int amountCents;
+  double get amount => amountCents / 100;
   final String category;
   final String note;
   final DateTime date;
@@ -15,7 +16,7 @@ class Bill {
   Bill({
     required this.id,
     required this.type,
-    required this.amount,
+    required this.amountCents,
     required this.category,
     required this.note,
     required this.date,
@@ -26,7 +27,7 @@ class Bill {
     return {
       'id': id,
       'type': type,
-      'amount': amount,
+      'amount_cents': amountCents,
       'category': category,
       'note': note,
       'date': date.toIso8601String(),
@@ -38,7 +39,7 @@ class Bill {
     return Bill(
       id: map['id'] as String,
       type: map['type'] as String,
-      amount: (map['amount'] as num).toDouble(),
+      amountCents: map['amount_cents'] as int,
       category: map['category'] as String,
       note: map['note'] as String? ?? '',
       date: DateTime.parse(map['date'] as String),

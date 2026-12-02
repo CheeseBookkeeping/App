@@ -12,7 +12,7 @@ void main() {
   Bill buildBill() => Bill(
         id: 'test-1',
         type: 'expense',
-        amount: 12.34,
+        amountCents: 1234,
         category: '餐饮',
         note: '午饭',
         date: DateTime(2026, 11, 27, 12, 0),

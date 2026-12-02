@@ -4,6 +4,7 @@ import '../config/app_theme.dart';
 import '../config/app_constants.dart';
 import '../db/database_helper.dart';
 import '../models/bill.dart';
+import '../utils/formatter.dart';
 import '../widgets/bill_widgets.dart';
 
 /// 记账页 —— 选类型 → 选分类 → 填金额 → 填备注 → 底部保存
@@ -43,7 +44,7 @@ class _AddBillPageState extends State<AddBillPage> {
       final b = widget.editBill!;
       _type = b.type;
       _category = b.category;
-      _amountController.text = b.amount.toStringAsFixed(2);
+      _amountController.text = Formatter.amountInput(b.amountCents);
       _noteController.text = b.note;
     }
     // 自动弹出键盘
@@ -63,10 +64,9 @@ class _AddBillPageState extends State<AddBillPage> {
   // ── 保存 ──
 
   Future<void> _save() async {
-    final amountText = _amountController.text.trim();
-    final parsed = double.tryParse(amountText);
-    if (parsed == null || parsed <= 0) {
-      _showSnack('请输入有效金额（大于 0）');
+    final amountCents = Formatter.parseAmountCents(_amountController.text);
+    if (amountCents == null) {
+      _showSnack('请输入有效金额（大于 0，最多两位小数）');
       return;
     }
 
@@ -77,7 +77,7 @@ class _AddBillPageState extends State<AddBillPage> {
         final updated = Bill(
           id: widget.editBill!.id,
           type: _type,
-          amount: parsed,
+          amountCents: amountCents,
           category: _category,
           note: _noteController.text.trim(),
           date: widget.editBill!.date,
@@ -88,7 +88,7 @@ class _AddBillPageState extends State<AddBillPage> {
           id:
               '${DateTime.now().millisecondsSinceEpoch}_${Random().nextInt(9999)}',
           type: _type,
-          amount: parsed,
+          amountCents: amountCents,
           category: _category,
           note: _noteController.text.trim(),
           date: DateTime.now(),
