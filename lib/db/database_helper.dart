@@ -20,7 +20,7 @@ class DatabaseHelper {
   static Database? _database;
 
   static const String _dbName = 'cheese_book.db';
-  static const int _dbVersion = 2;
+  static const int _dbVersion = 3;
   static const String _tableBills = 'bills';
 
   /// 仅用于测试：覆盖平台判定。
@@ -57,29 +57,9 @@ class DatabaseHelper {
     return openDatabase(
       path,
       version: _dbVersion,
-      onCreate: _onCreate,
+      onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+      onCreate: (db, _) => createSchemaV3(db),
       onUpgrade: _onUpgrade,
-    );
-  }
-
-  Future<void> _onCreate(Database db, int version) async {
-    await db.execute('''
-      CREATE TABLE $_tableBills (
-        id       TEXT PRIMARY KEY,
-        type     TEXT NOT NULL,
-        amount   REAL NOT NULL,
-        category TEXT NOT NULL,
-        note     TEXT DEFAULT '',
-        date     TEXT NOT NULL,
-        amount_cents INTEGER NOT NULL DEFAULT 0
-      )
-    ''');
-
-    await db.execute(
-      'CREATE INDEX idx_bills_date ON $_tableBills(date)',
-    );
-    await db.execute(
-      'CREATE INDEX idx_bills_type ON $_tableBills(type)',
     );
   }
 
@@ -92,7 +72,7 @@ class DatabaseHelper {
     }
   }
 
-  // v2 retains the required v1 column. Only amount_cents is read.
+  // Keep writing the required v1 column for compatibility. Reads use cents.
   Map<String, dynamic> _billRow(Bill bill) => {
     ...bill.toMap(),
     'amount': bill.amount,
@@ -102,15 +82,21 @@ class DatabaseHelper {
 
   Future<void> insertBill(Bill bill) async {
     final db = await database;
-    await db.insert(_tableBills, _billRow(bill),
-        conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.insert(
+      _tableBills,
+      _billRow(bill),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<void> updateBill(Bill bill) async {
     final db = await database;
     await db.update(
       _tableBills,
-      _billRow(bill),
+      {
+        ..._billRow(bill),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
       where: 'id = ?',
       whereArgs: [bill.id],
     );
@@ -160,12 +146,15 @@ class DatabaseHelper {
   /// Amounts are in cents.
   Future<Map<String, int>> getMonthSummary(String month) async {
     final db = await database;
-    final result = await db.rawQuery('''
+    final result = await db.rawQuery(
+      '''
       SELECT type, SUM(amount_cents) as total_cents
       FROM $_tableBills
       WHERE date LIKE ?
       GROUP BY type
-    ''', ['$month%']);
+    ''',
+      ['$month%'],
+    );
 
     int income = 0;
     int expense = 0;
@@ -182,19 +171,23 @@ class DatabaseHelper {
 
   Future<List<Map<String, dynamic>>> getCategoryStats(String month) async {
     final db = await database;
-    return db.rawQuery('''
+    return db.rawQuery(
+      '''
       SELECT category, SUM(amount_cents) as total_cents, COUNT(*) as count
       FROM $_tableBills
       WHERE type = 'expense' AND date LIKE ?
       GROUP BY category
       ORDER BY total_cents DESC
-    ''', ['$month%']);
+    ''',
+      ['$month%'],
+    );
   }
 
   Future<int> getBillCount() async {
     final db = await database;
-    final result =
-        await db.rawQuery('SELECT COUNT(*) as cnt FROM $_tableBills');
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) as cnt FROM $_tableBills',
+    );
     return Sqflite.firstIntValue(result) ?? 0;
   }
 

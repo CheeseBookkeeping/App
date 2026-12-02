@@ -9,6 +9,10 @@ library;
 class AppConstants {
   AppConstants._();
 
+  static const String defaultBookId = 'default';
+  static const String defaultBookName = '日常';
+  static const String defaultBookIcon = '📒';
+
   // ── 支出分类 ──
   static const List<CategoryItem> expenseCategories = [
     CategoryItem('餐饮', '🍜'),
